@@ -843,6 +843,21 @@ void loop() {
         lvgl_port_lock(-1);
         applyPreset(pc);
         lvgl_port_unlock();
+      } else if (pc == 70 || pc == 71) {
+        // PC70 = "go to previous preset", PC71 = "go to next preset".
+        // These aren't real preset numbers — they're a remote step command
+        // (e.g. from a footswitch sending fixed PCs). Respond by sending out
+        // the actual PC for current preset ± 1 and updating our own display.
+        if (currentPreset >= 0) {
+          int step = (pc == 70) ? -1 : 1;
+          int newPc = currentPreset + step;
+          if (newPc < 0) newPc = 0;
+          if (newPc > 63) newPc = 63;
+          midiHandler.sendProgramChange(MIDI_CHANNEL, (uint8_t)newPc);
+          lvgl_port_lock(-1);
+          applyPreset(newPc);
+          lvgl_port_unlock();
+        }
       }
     }
   }
